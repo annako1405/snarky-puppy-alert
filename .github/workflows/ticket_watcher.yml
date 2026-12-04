@@ -1,0 +1,29 @@
+name: Snarky Puppy Ticket Watcher
+
+on:
+  schedule:
+    # רץ כל יום ב-08:30 בבוקר וב-17:30 אחר הצהריים (שעון לונדון/UTC)
+    - cron: '30 8,17 * * *'
+  workflow_dispatch: # מאפשר לך להריץ בדיקה ידנית בלחיצת כפתור
+
+jobs:
+  check-tickets:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install requests beautifulsoup4
+
+      - name: Run ticket checker
+        env:
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          RECIPIENT_EMAIL: ${{ secrets.RECIPIENT_EMAIL }}
+        run: python check_tickets.py
