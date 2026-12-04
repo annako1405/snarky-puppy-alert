@@ -4,14 +4,9 @@ from email.mime.text import MIMEText
 import requests
 from bs4 import BeautifulSoup
 
-# הגדרות
-URLS_TO_CHECK = [
-    "https://www.cheltenhamfestivals.org/festivals/jazz-festival",
-    "https://www.snarkypuppy.com/tour"
-]
-GMAIL_USER = os.environ["GMAIL_USER"]
-GMAIL_APP_PASSWORD = os.environ["GMAIL_APP_PASSWORD"]
-RECIPIENT_EMAIL = os.environ["RECIPIENT_EMAIL"]
+GMAIL_USER = os.environ["GMAIL_USER"].strip()
+GMAIL_APP_PASSWORD = os.environ["GMAIL_APP_PASSWORD"].replace(" ", "").strip()
+RECIPIENT_EMAIL = os.environ["RECIPIENT_EMAIL"].strip()
 
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
@@ -35,7 +30,10 @@ def send_email(found_details):
     msg["From"] = GMAIL_USER
     msg["To"] = RECIPIENT_EMAIL
 
-    with smtplib.SMTP_SSL("smtp.gmail.com", 465) as server:
+    with smtplib.SMTP("smtp.gmail.com", 587, timeout=30) as server:
+        server.ehlo()
+        server.starttls()
+        server.ehlo()
         server.login(GMAIL_USER, GMAIL_APP_PASSWORD)
         server.sendmail(GMAIL_USER, RECIPIENT_EMAIL, msg.as_string())
     print("Email sent successfully!")
@@ -49,7 +47,6 @@ def check_sites():
         soup = BeautifulSoup(resp.text, "html.parser")
         text = soup.get_text(" ", strip=True)
         
-        # חיפוש האזור של Cheltenham ובדיקה אם סטטוס הכרטיסים השתנה מ-Coming Soon / Info
         if "Cheltenham" in text:
             idx = text.find("Cheltenham")
             snippet = text[max(0, idx - 100):min(len(text), idx + 250)]
@@ -65,11 +62,10 @@ def check_sites():
         soup = BeautifulSoup(resp.text, "html.parser")
         text = soup.get_text(" ", strip=True)
         
-        if "snarky puppy" in text.lower() or "on sale" in text.lower() or "2027" in text.lower():
-            if "snarky puppy" in text.lower():
-                alerts.append("השם 'Snarky Puppy' הופיע באתר של Cheltenham Jazz Festival!")
-            elif "tickets on sale" in text.lower() or "book now" in text.lower():
-                alerts.append("נפתחה מכירת כרטיסים כללית באתר Cheltenham Jazz Festival!")
+        if "snarky puppy" in text.lower():
+            alerts.append("השם 'Snarky Puppy' הופיע באתר של Cheltenham Jazz Festival!")
+        elif "2027" in text.lower() and ("tickets on sale" in text.lower() or "book now" in text.lower()):
+            alerts.append("נפתחה מכירת כרטיסים ל-2027 באתר Cheltenham Jazz Festival!")
     except Exception as e:
         print(f"Error checking Cheltenham site: {e}")
 
